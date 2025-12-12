@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+    <title>История бонусов | Кудряшка</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    </head>
+<body class="dashboard-body">
+    <header class="header dashboard-header">
+        <h1 class="logo-title">📜 История Бонусов</h1>
+        <a href="/dashboard" class="logout-link">В Личный Кабинет</a>
+    </header>
+
+    <main class="history-content">
+        <h2>История операций пользователя {{ user.user_name }}</h2>
+
+        {% for item in history %}
+        {% set is_credit = item.amount > 0 %}
+        {% set amount_class = 'credit' if is_credit else 'debit' %}
+
+        {% if item.type == 'ADMIN_CREDIT' %}
+            {% set amount_class = 'admin' %}
+        {% endif %}
+
+        <div class="history-item">
+            <div class="item-info">
+                <p><strong>{{ item.description }}</strong></p>
+                <p class="date">{{ item.date }}</p>
+            </div>
+            <div class="item-amount {{ amount_class }}">
+                {% if is_credit %}+{% endif %}{{ item.amount | int }}
+            </div>
+        </div>
+        {% else %}
+        <p style="text-align: center; margin-top: 50px;">История операций пока пуста.</p>
+        {% endfor %}
+
+    </main>
+</body>
+</html>

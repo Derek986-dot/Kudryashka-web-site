@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Подтверждение кода</title>
+    <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="login-body">
+    <div class="login-container">
+        <div class="logo-block-login">
+            <img src="/static/images/logo.png" alt="Кудряшка Лого" class="logo-image-login">
+        </div>
+        <h2>Подтверждение кода</h2>
+
+        <p class="demo-info">
+            Мы отправили 6-значный код на номер <strong>{{ phone }}</strong>.<br>
+            (Подсказка: Код для демонстрации: 123456)
+        </p>
+
+        {% if error %}
+            <div class="error-message">{{ error }}</div>
+        {% endif %}
+
+        <form method="post" action="/verify">
+            <label>
+                <input name="code" placeholder="Введите код (6 цифр)" required maxlength="6" pattern="\d{6}">
+            </label>
+
+            <button type="submit" class="cta-button">Подтвердить</button>
+        </form>
+
+        <p class="demo-info">
+            <a href="/login">Ввести другой номер</a>
+        </p>
+    </div>
+</body>
+</html>

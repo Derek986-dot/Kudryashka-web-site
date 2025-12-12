@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+    <title>Админ-панель | Кудряшка Бонус</title>
+
+    <style>
+        /* --- ПЕРЕМЕННЫЕ --- */
+        :root {
+            --primary-color: #5D4037; /* Коричневый (для шапки) */
+            --secondary-color: #8D6E63; /* Светло-коричневый */
+            --accent-color: #8BC34A; /* Зеленый (для бонусов) */
+            --shadow-color: rgba(93, 64, 55, 0.2);
+        }
+
+        /* --- ОБЩИЕ СТИЛИ --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background-color: #F4E8E1;
+            color: #333;
+        }
+
+        /* Стили шапки */
+        .header {
+            background-color: var(--primary-color);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .logo-title {
+            color: white;
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .logout-link {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+            padding: 5px 10px;
+            border-radius: 5px;
+            transition: background-color 0.2s;
+        }
+
+        .logout-link:hover {
+            background-color: #795548;
+        }
+
+        /* --- СТИЛИ АДМИН-ПАНЕЛИ (ФИКСИРОВАННЫЙ UI) --- */
+
+        /* 1. КЛЮЧЕВОЙ ЭЛЕМЕНТ: Обертка для горизонтальной прокрутки, если окно сужается */
+        .admin-overflow-wrapper {
+            overflow-x: auto;
+        }
+
+        /* 2. КЛЮЧЕВОЙ ЭЛЕМЕНТ: Основной контейнер с фиксированной шириной */
+        .admin-main-content {
+            width: 1200px; /* ФИКСИРОВАННАЯ ШИРИНА UI */
+            min-width: 1160px; /* Минимальная ширина, чтобы контент не ломался */
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .admin-header h2 {
+            color: var(--primary-color);
+        }
+
+        /* --- Стили для формы создания промокода --- */
+        .promocode-creation-block {
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+        }
+
+        .promocode-creation-block h3 {
+            color: var(--primary-color);
+            margin-bottom: 15px;
+            border-bottom: 2px solid #EEE;
+            padding-bottom: 5px;
+        }
+
+        .promocode-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 15px;
+        }
+
+        .form-row input, .form-row select {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+
+        .form-row label {
+            display: flex;
+            align-items: center;
+            font-weight: bold;
+            color: #555;
+            white-space: nowrap;
+        }
+
+        .create-promo-btn {
+            padding: 12px;
+            background-color: #03A9F4; /* Голубой цвет */
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-top: 10px;
+        }
+
+        .create-promo-btn:hover {
+            background-color: #0288D1;
+        }
+
+        /* --- Стили для таблицы пользователей --- */
+        .users-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .users-table th, .users-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .users-table th {
+            background-color: var(--secondary-color);
+            color: white;
+            font-weight: bold;
+        }
+
+        .users-table tr:hover {
+            background-color: #f5f5f5;
+        }
+
+        .action-cell {
+            width: 250px;
+        }
+
+        .action-form {
+            display: flex;
+            gap: 5px;
+        }
+
+        .action-form input[type="number"] {
+            width: 80px;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        .action-form button {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+
+        .credit-btn {
+            background-color: var(--accent-color);
+            color: white;
+        }
+
+        .debit-btn {
+            background-color: #F44336;
+            color: white;
+        }
+
+        .credit-btn:hover {
+            background-color: #689F38;
+        }
+
+        .debit-btn:hover {
+            background-color: #D32F2F;
+        }
+
+        /* --- Стили для сообщений --- */
+        .message-box {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            display: none; /* Скрыт по умолчанию */
+        }
+
+        .success {
+            background-color: #E8F5E9;
+            color: #388E3C;
+            border: 1px solid #A5D6A7;
+        }
+
+        .error {
+            background-color: #FFEBEE;
+            color: #D32F2F;
+            border: 1px solid #EF9A9A;
+        }
+    </style>
+</head>
+<body class="dashboard-body">
+    <header class="header dashboard-header">
+        <h1 class="logo-title">👑 Панель Администратора</h1>
+        <a href="/logout" class="logout-link">Выход</a>
+    </header>
+
+    <div class="admin-overflow-wrapper">
+        <main class="admin-main-content">
+            <div class="admin-header">
+                <h2>Управление системой</h2>
+            </div>
+
+            <div id="messageBox" class="message-box"></div>
+
+            <section class="promocode-creation-block">
+                <h3>Создание нового промокода</h3>
+                <form id="createPromocodeForm" class="promocode-form" onsubmit="return handlePromocodeCreation(event)">
+                    <div class="form-row">
+                        <input type="text" name="code" placeholder="Код (например, SALE2025)" required minlength="4" maxlength="15">
+
+                        <input type="number" name="value" placeholder="Значение (скидка/бонусы)" required step="0.01" min="1">
+
+                        <select name="type" required>
+                            <option value="active">Процент (%)</option>
+                            <option value="fixed">Фиксированная сумма (руб/бонусы)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <input type="text" name="description" placeholder="Описание/назначение" required maxlength="255">
+
+                        <input type="tel" name="user_phone" placeholder="Телефон пользователя (опционально)">
+                    </div>
+
+                    <div class="form-row">
+                        <label for="expire_at_input">Срок действия до:</label>
+                        <input type="date" id="expire_at_input" name="expire_at" required>
+                        <span style="flex: 1;"></span> </div>
+
+                    <button type="submit" class="create-promo-btn">Создать Промокод</button>
+                </form>
+                <div id="promocodeMessageBox" class="message-box" style="margin-top: 10px;"></div>
+            </section>
+
+            <hr style="margin: 30px 0;"> <h2>Управление балансом пользователей</h2>
+
+            <table class="users-table">
+    <thead>
+        </thead>
+    <tbody>
+        {% for user in users %}  <tr data-phone="{{ user.phone }}">
+            <td>{{ user.user_name }}{% if user.is_admin %} (Админ){% endif %}</td>
+            <td>{{ user.phone }}</td>
+            <td class="balance-cell">{{ user.balance | int }}</td>
+            <td class="action-cell">
+                <form class="action-form" onsubmit="return handleBalanceUpdate(event, '{{ user.phone }}')">
+                    <input type="number" name="amount" placeholder="+/- Сумма" required step="1" min="1">
+                    <button type="submit" name="action" value="credit" class="credit-btn">Начислить</button>
+                    <button type="submit" name="action" value="debit" class="debit-btn">Списать</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+        </main>
+    </div>
+
+    <script>
+        const messageBox = document.getElementById('messageBox');
+        const promocodeMessageBox = document.getElementById('promocodeMessageBox');
+
+        /**
+         * Показывает сообщение об успехе или ошибке (для операций с балансом).
+         */
+        function showMessage(message, type) {
+            messageBox.textContent = message;
+            messageBox.className = 'message-box ' + type;
+            messageBox.style.display = 'block';
+            setTimeout(() => {
+                messageBox.style.display = 'none';
+            }, 5000); // Скрыть через 5 секунд
+        }
+
+        /**
+         * Показывает сообщение об успехе или ошибке (для промокодов).
+         */
+        function showPromocodeMessage(message, type) {
+            promocodeMessageBox.textContent = message;
+            promocodeMessageBox.className = 'message-box ' + type;
+            promocodeMessageBox.style.display = 'block';
+            setTimeout(() => {
+                promocodeMessageBox.style.display = 'none';
+            }, 5000);
+        }
+
+        /**
+         * Обрабатывает отправку формы для изменения баланса.
+         */
+        async function handleBalanceUpdate(event, phone) {
+            event.preventDefault(); // Предотвратить стандартную отправку формы и перезагрузку
+
+            const form = event.target;
+            const amountInput = form.querySelector('input[name="amount"]');
+            const actionButton = event.submitter;
+
+            let amount = parseFloat(amountInput.value);
+            const action = actionButton.value;
+
+            if (isNaN(amount) || amount <= 0) {
+                showMessage('Введите корректную сумму (больше 0)', 'error');
+                return false;
+            }
+
+            // Если действие "Списать", делаем сумму отрицательной
+            if (action === 'debit') {
+                amount = -amount;
+            }
+
+            try {
+                const formData = new FormData();
+                formData.append('phone', phone);
+                formData.append('amount', amount);
+
+                const response = await fetch('/api/admin/update_balance', {
+                    method: 'POST',
+                    body: new URLSearchParams(formData)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Успех: Обновляем баланс в таблице без перезагрузки
+                    const row = document.querySelector(`tr[data-phone="${phone}"]`);
+                    const balanceCell = row.querySelector('.balance-cell');
+
+                    // Обновляем текущий баланс:
+                    let currentBalance = parseFloat(balanceCell.textContent);
+                    balanceCell.textContent = Math.round(currentBalance + amount);
+
+                    showMessage(data.message || `Баланс пользователя ${phone} обновлен.`, 'success');
+                    amountInput.value = ''; // Очищаем поле
+                } else {
+                    // Ошибка API
+                    showMessage(data.detail || 'Ошибка при обновлении баланса.', 'error');
+                }
+            } catch (error) {
+                console.error('Ошибка сети или сервера:', error);
+                showMessage('Не удалось подключиться к API.', 'error');
+            }
+            return false;
+        }
+
+        /**
+         * Обрабатывает создание нового промокода.
+         */
+        async function handlePromocodeCreation(event) {
+            event.preventDefault();
+            const form = event.target;
+
+            // Собираем данные формы
+            const formData = new FormData(form);
+
+            try {
+                const response = await fetch('/api/admin/create_promocode', {
+                    method: 'POST',
+                    body: new URLSearchParams(formData)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showPromocodeMessage(data.message || 'Промокод успешно создан!', 'success');
+                    form.reset(); // Очищаем форму
+                } else {
+                    showPromocodeMessage(data.detail || 'Ошибка при создании промокода.', 'error');
+                }
+            } catch (error) {
+                console.error('Ошибка сети или сервера:', error);
+                showPromocodeMessage('Не удалось подключиться к API для создания промокода.', 'error');
+            }
+            return false;
+        }
+    </script>
+</body>
+</html>

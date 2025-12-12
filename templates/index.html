@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ user.user_name }}, Ваши бонусы</title>
+    <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    </head>
+<body class="dashboard-body">
+    <header class="header dashboard-header">
+        <div class="logo-block">
+            <img src="/static/images/logo.png" alt="Кудряшка Лого" class="logo-image">
+            <h1 class="logo-title">Кудряшка Бонус</h1>
+        </div>
+        <a href="/logout" class="logout-link">Выход</a>
+    </header>
+
+    <main class="main-content">
+        <section class="balance-card">
+            <p class="greeting">Привет, <span>{{ user.user_name }}</span>!</p>
+            <div class="balance-display">
+                <span class="bonus-value">{{ user.balance | int }}</span>
+                <span class="bonus-label">бонусов</span>
+            </div>
+            <p class="motto">Потратьте бонусы на любимый груминг!</p>
+        </section>
+
+        {% if user.is_admin %}
+        <section class="admin-link-block">
+            <a href="/admin" class="admin-link-button">
+                <span class="icon">👑</span> Перейти в Панель Администратора
+            </a>
+        </section>
+        {% endif %}
+
+        <section class="actions">
+            <button class="action-button qr-button" onclick="showQrModals()">
+                <span class="icon">🔗</span> Показать QR-код
+            </button>
+            <button class="action-button promocode-button" onclick="showPromocodesModal()">
+                <span class="icon">🏷️</span> Промокоды
+            </button>
+        </section>
+
+        <section class="referral-block-centered">
+            <button class="action-button referral-button" onclick="showReferralModal('{{ user.phone }}')">
+                <span class="icon">👥</span> Пригласить друга
+            </button>
+            <button class="action-button map-button" onclick="openMapLink()">
+                <span class="icon">📍</span> Наши точки на карте
+            </button>
+        </section>
+
+        <section class="info-blocks">
+            <div class="info-block earn-block">
+                <h3>Как накопить бонусы?</h3>
+                <p>{{ how_to_earn }}</p>
+            </div>
+
+            <div class="info-block spend-block">
+                <h3>Как потратить бонусы?</h3>
+                <ul>
+                    {% for item in how_to_spend %}
+                    <li>{{ item }} <span class="highlight-star">✨</span></li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </section>
+
+        <section class="history-block">
+            <a href="/history" class="history-link">Смотреть историю начислений и списаний ></a>
+        </section>
+
+    </main>
+
+    <div id="qrModal" class="modal">
+        <div class="modal-content qr-content">
+            <span class="close-button" onclick="closeQrModal()">&times;</span>
+            <h2>Ваш QR-код для оплаты</h2>
+            <p>Покажите этот код администратору для списания бонусов.</p>
+            <div id="qrcode" class="qrcode-placeholder"></div>
+            <p class="phone-display">Ваш номер: <span>{{ user.phone }}</span></p>
+        </div>
+    </div>
+
+    <div id="promocodesModal" class="modal">
+        <div class="modal-content promocodes-content">
+            <span class="close-button" onclick="closePromocodesModal()">&times;</span>
+            <h2>🎁 Ваши Промокоды</h2>
+
+            <div class="filter-controls">
+                <button class="filter-btn active" data-filter="all" onclick="filterPromocodes('all', this)">Все</button>
+                <button class="filter-btn" data-filter="active" onclick="filterPromocodes('active', this)">Активные</button>
+                <button class="filter-btn" data-filter="used" onclick="filterPromocodes('used', this)">Использованные</button>
+                <button class="filter-btn" data-filter="expired" onclick="filterPromocodes('expired', this)">Истёкшие</button>
+            </div>
+
+            <div id="promocodesList" class="promocodes-list">
+                <p class="loading-text">Загрузка промокодов...</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="referralModal" class="modal">
+        <div class="modal-content referral-content">
+    <span class="close-button" onclick="closeReferralModal()">&times;</span>
+    <h2>🤝 Пригласите друга!</h2>
+    <p>Поделитесь этой ссылкой с друзьями. Как только они зарегистрируются по ней, вы оба получите бонусы.</p>
+
+    <div class="referral-link-display" style="
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin: 20px 0;
+        align-items: stretch;
+    ">
+        <input type="text" id="referralLinkInput" readonly style="
+            flex-grow: 1;
+            padding: 12px 15px;
+            border: 2px solid #D7CCC8; /* Светло-коричневая рамка */
+            border-radius: 8px;
+            background-color: #FFF8E1; /* Цвет фона карточки */
+            font-size: 16px;
+            color: #5D4037; /* Темный текст */
+            cursor: pointer;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        ">
+        <button onclick="copyReferralLink()" style="
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            background-color: #7CB342; /* Яркий желтый (акцентный цвет) */
+            color: #ffffff; /* Темный текст на кнопке */
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        ">Копировать</button>
+    </div>
+
+    <p class="ref-note">Ваш реферальный код: <span>{{ user.phone }}</span></p>
+</div>
+    </div>
+    <template id="promocode-template">
+        <div class="promocode-item">
+            <div class="promo-header">
+                <span class="promo-code-text"></span>
+                <span class="promo-status-badge"></span>
+            </div>
+            <p class="promo-description-text"></p>
+            <div class="promo-footer">
+                <span class="promo-value-text"></span>
+                <span class="promo-expire-text"></span>
+            </div>
+            <p class="promo-redeemed-text"></p>
+        </div>
+    </template>
+
+    <script>
+
+
+        async function openMapLink() {
+    try {
+        const button = document.querySelector('.map-button');
+        button.disabled = true;
+        button.textContent = 'Загрузка...';
+
+        // 1. Вызываем новый API-маршрут для получения ссылки на карту
+        const response = await fetch('/api/map_link');
+        const data = await response.json();
+
+        if (data.success && data.url) {
+            // 2. Открываем ссылку в новой вкладке
+            window.open(data.url, '_blank');
+        } else {
+            alert('Не удалось получить ссылку на карту. Попробуйте позже.');
+        }
+
+    } catch (error) {
+        console.error('Ошибка при открытии карты:', error);
+        alert('Произошла ошибка при загрузке карты.');
+    } finally {
+        // Восстанавливаем кнопку
+        const button = document.querySelector('.map-button');
+        button.disabled = false;
+        button.innerHTML = '<span class="icon">📍</span> Наши точки на карте';
+    }
+}
+
+    // Глобальные переменные
+    let allPromocodes = [];
+
+    // Переменная для номера телефона (из шаблонизатора)
+    const userPhoneNumber = "{{ user.phone }}";
+    const qrModal = document.getElementById('qrModal');
+    const qrcodeDiv = document.getElementById('qrcode');
+
+
+    // ------------------------------------------------------------------
+    // Управление QR-кодом (Перемещено из script.js)
+    // ------------------------------------------------------------------
+
+    function showQrModals() {
+        if (qrModal) {
+            qrModal.style.display = "block";
+
+            // Генерируем QR-код, содержащий номер телефона пользователя
+            if (qrcodeDiv && qrcodeDiv.children.length === 0) {
+                new QRCode(qrcodeDiv, {
+                    text: userPhoneNumber, // Используем переменную из шаблонизатора
+                    width: 180,
+                    height: 180,
+                    colorDark : "#5D4037", // Цвет в тон дизайна
+                    colorLight : "#FFF8E1",
+                    correctLevel : QRCode.CorrectLevel.H
+                });
+            }
+        }
+    }
+
+    function closeQrModal() {
+        if (qrModal) {
+            qrModal.style.display = "none";
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Управление реферальным модальным окном
+    // ------------------------------------------------------------------
+
+    function showReferralModal(phone) {
+        const input = document.getElementById('referralLinkInput');
+        input.value = `${window.location.origin}/login?ref=${phone}`;
+        document.getElementById('referralModal').style.display = 'block';
+    }
+
+    function closeReferralModal() {
+        document.getElementById('referralModal').style.display = 'none';
+    }
+
+    function copyReferralLink() {
+        const input = document.getElementById('referralLinkInput');
+        input.select();
+        document.execCommand('copy');
+        alert('Реферальная ссылка скопирована!');
+    }
+
+    // ------------------------------------------------------------------
+    // Управление промокодами (Оставлено как было в исходном index.html)
+    // ------------------------------------------------------------------
+
+    function showPromocodesModal() {
+        const modal = document.getElementById('promocodesModal');
+        modal.style.display = 'block';
+        fetchPromocodes();
+    }
+
+    function closePromocodesModal() {
+        document.getElementById('promocodesModal').style.display = 'none';
+    }
+
+    async function fetchPromocodes() {
+        const listElement = document.getElementById('promocodesList');
+        listElement.innerHTML = '<p class="loading-text">Загрузка промокодов...</p>';
+
+        try {
+            const response = await fetch('/api/promocodes');
+            if (!response.ok) {
+                throw new Error(`Ошибка ${response.status}: Не удалось получить промокоды.`);
+            }
+            const data = await response.json();
+            allPromocodes = data.promocodes;
+            // Вызываем filterPromocodes, которая использует функции renderPromocodes и getStatusText,
+            // определенные ниже, или использует логику из script.js, если она была подключена.
+            // Так как мы удалили script.js, используем встроенные версии.
+            filterPromocodes('all', document.querySelector('.filter-btn.active'));
+        } catch (error) {
+            console.error('Ошибка загрузки промокодов:', error);
+            listElement.innerHTML = `<p class="error-text">Не удалось загрузить промокоды. Пожалуйста, проверьте соединение или попробуйте позже.</p>`;
+        }
+    }
+
+    function filterPromocodes(filterType, buttonElement) {
+        document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+        if (buttonElement) {
+            buttonElement.classList.add('active');
+        }
+
+        let filtered = allPromocodes;
+
+        // Внимание: Здесь используется старая, неполная логика фильтрации из вашего index.html
+        if (filterType !== 'all') {
+            if (filterType === 'expired') {
+                 filtered = allPromocodes.filter(promo => promo.type === 'expired');
+            } else if (filterType === 'active') {
+                 filtered = allPromocodes.filter(promo => promo.type !== 'expired');
+            } else if (filterType === 'used') {
+                 filtered = [];
+                 document.getElementById('promocodesList').innerHTML = '<p class="warning-text">Невозможно отфильтровать использованные. Добавьте поля `status` и `redeemed_at` в SQL-запрос на сервере.</p>';
+                 renderPromocodes(filtered);
+                 return;
+            }
+        }
+        renderPromocodes(filtered);
+    }
+
+    function renderPromocodes(promocodes) {
+        const listElement = document.getElementById('promocodesList');
+        listElement.innerHTML = '';
+
+        if (promocodes.length === 0 && !document.querySelector('.warning-text')) {
+            listElement.innerHTML = '<p class="no-promos">Нет промокодов, соответствующих выбранному фильтру.</p>';
+            return;
+        } else if (promocodes.length === 0) {
+             return;
+        }
+
+        const template = document.getElementById('promocode-template');
+
+        promocodes.forEach(promo => {
+            const clone = document.importNode(template.content, true);
+            // Определение статуса по старой логике
+            const currentStatus = (promo.type === 'expired' || (promo.expire_at && new Date(promo.expire_at) < new Date()) ? 'expired' : 'active');
+            const statusBadge = clone.querySelector('.promo-status-badge');
+            const statusText = getStatusText(currentStatus);
+            statusBadge.textContent = statusText;
+            statusBadge.className = `promo-status-badge status-${currentStatus}`;
+            clone.querySelector('.promo-code-text').textContent = promo.code;
+            clone.querySelector('.promo-description-text').textContent = promo.description;
+            const valueText = clone.querySelector('.promo-value-text');
+            // Предполагаем, что display_value уже содержит нужный формат, как в исходном index.html
+            valueText.textContent = `Скидка: ${promo.display_value}`;
+            const expireText = clone.querySelector('.promo-expire-text');
+            if (promo.expire_at) {
+                const date = new Date(promo.expire_at);
+                if (!isNaN(date)) {
+                    expireText.textContent = `Действует до: ${date.toLocaleDateString()}`;
+                } else {
+                    expireText.textContent = 'Действует до: (некорректная дата)';
+                }
+            } else {
+                expireText.textContent = 'Бессрочный';
+            }
+            // Скрываем или удаляем поле redeemed_text
+            const redeemedP = clone.querySelector('.promo-redeemed-text');
+            if (redeemedP) {
+                 redeemedP.style.display = 'none';
+            }
+
+            listElement.appendChild(clone);
+        });
+    }
+
+    function getStatusText(status) {
+        switch (status) {
+            case 'active': return 'Активный';
+            case 'used': return 'Использован';
+            case 'expired': return 'Истёк';
+            default: return 'Неизвестно';
+        }
+    }
+
+    // Закрытие модального окна по клику вне его
+    window.onclick = function(event) {
+        if (event.target === qrModal) {
+            closeQrModal();
+        }
+        const promocodesModal = document.getElementById('promocodesModal');
+        if (event.target === promocodesModal) {
+            closePromocodesModal();
+        }
+        const referralModal = document.getElementById('referralModal');
+        if (event.target === referralModal) {
+            closeReferralModal();
+        }
+    }
+
+
+</script>
+</body>
+</html>
